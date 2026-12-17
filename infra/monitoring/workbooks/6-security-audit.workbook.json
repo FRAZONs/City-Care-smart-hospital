@@ -1,0 +1,88 @@
+{
+ "version": "Notebook/1.0",
+ "items": [
+  {
+   "type": 9,
+   "name": "params",
+   "content": {
+    "version": "KqlParameterItem/1.0",
+    "parameters": [
+     {
+      "id": "tr",
+      "version": "KqlParameterItem/1.0",
+      "name": "TimeRange",
+      "type": 4,
+      "value": {
+       "durationMs": 86400000
+      }
+     }
+    ]
+   }
+  },
+  {
+   "type": 3,
+   "name": "q0",
+   "content": {
+    "version": "KqlItem/1.0",
+    "title": "Failed logins and token errors",
+    "query": "AppMetrics | where Name=='sh.auth.failures' | summarize n=sum(Sum) by tostring(Properties.reason), bin(TimeGenerated,15m)",
+    "size": 0,
+    "timeContext": {
+     "durationMs": 86400000
+    },
+    "timeContextFromParameter": "TimeRange",
+    "queryType": 0,
+    "resourceType": "microsoft.operationalinsights/workspaces"
+   }
+  },
+  {
+   "type": 3,
+   "name": "q1",
+   "content": {
+    "version": "KqlItem/1.0",
+    "title": "403 by role and service",
+    "query": "AppTraces | where Message has 'access.denied' | summarize n=count() by tostring(Properties.user_role), AppRoleName",
+    "size": 0,
+    "timeContext": {
+     "durationMs": 86400000
+    },
+    "timeContextFromParameter": "TimeRange",
+    "queryType": 0,
+    "resourceType": "microsoft.operationalinsights/workspaces"
+   }
+  },
+  {
+   "type": 3,
+   "name": "q2",
+   "content": {
+    "version": "KqlItem/1.0",
+    "title": "Audit events (restricted data)",
+    "query": "AppTraces | where Properties.audit == 'true' | summarize n=count() by Message | top 15 by n desc",
+    "size": 0,
+    "timeContext": {
+     "durationMs": 86400000
+    },
+    "timeContextFromParameter": "TimeRange",
+    "queryType": 0,
+    "resourceType": "microsoft.operationalinsights/workspaces"
+   }
+  },
+  {
+   "type": 3,
+   "name": "q3",
+   "content": {
+    "version": "KqlItem/1.0",
+    "title": "After-hours access",
+    "query": "AppTraces | where Properties.audit == 'true' and (hourofday(TimeGenerated) < 6 or hourofday(TimeGenerated) > 22) | summarize n=count() by tostring(Properties.user_role)",
+    "size": 0,
+    "timeContext": {
+     "durationMs": 86400000
+    },
+    "timeContextFromParameter": "TimeRange",
+    "queryType": 0,
+    "resourceType": "microsoft.operationalinsights/workspaces"
+   }
+  }
+ ],
+ "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}

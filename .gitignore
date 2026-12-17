@@ -1,0 +1,14 @@
+.data/
+.env
+__pycache__/
+.pytest_cache/
+*.pyc
+infra/.deploy.env
+.data-ui/
+.data*/
+node_modules/
+frontend/dist/
+react-bits/
+*.log
+.env.*
+!.env.example

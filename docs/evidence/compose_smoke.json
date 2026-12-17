@@ -1,0 +1,87 @@
+[
+ [
+  "401 without token, 403 wrong role",
+  true,
+  ""
+ ],
+ [
+  "S1 concierge proposes slots (gateway->orchestrator->agents->appointment->doctor_staff)",
+  true,
+  "['2026-12-18T10:00', '2026-12-18T10:30']"
+ ],
+ [
+  "S1 booked after confirmation",
+  true,
+  "A-614508b6"
+ ],
+ [
+  "S1 confirmation delivered via event hub -> notification container",
+  true,
+  ""
+ ],
+ [
+  "T1 same slot x5 -> exactly one 201",
+  true,
+  "[201, 409, 409, 409, 409]"
+ ],
+ [
+  "S2 LabOrdered reaches lab container",
+  true,
+  ""
+ ],
+ [
+  "S3 critical value flagged",
+  true,
+  ""
+ ],
+ [
+  "S3 doctor alerted (CriticalLabValueDetected -> notification)",
+  true,
+  ""
+ ],
+ [
+  "S3 agent drafts explanation, workflow paused for doctor",
+  true,
+  "AP-7099eeda"
+ ],
+ [
+  "S3 patient cannot see unreleased result",
+  true,
+  ""
+ ],
+ [
+  "S3 doctor approves -> executed through service API",
+  true,
+  "approved action completed through the service API"
+ ],
+ [
+  "S4 invoice generated, PDF stored in Azure Blob",
+  true,
+  "https://arhaanstorage101.blob.core.windows.net/smarthospital/invoices/INV-baa791ac.pdf"
+ ],
+ [
+  "S4 claim pre-check lists missing documents",
+  true,
+  ""
+ ],
+ [
+  "S5 operations brief with sourced figures",
+  true,
+  ""
+ ],
+ [
+  "Drill: forged tokens rejected at gateway (401)",
+  true,
+  ""
+ ],
+ [
+  "Red flag escalates to nurse",
+  true,
+  ""
+ ],
+ [
+  "Injection blocked",
+  true,
+  ""
+ ]
+]

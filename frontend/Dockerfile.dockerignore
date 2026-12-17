@@ -1,0 +1,8 @@
+**/node_modules
+react-bits
+.git
+.data*
+**/__pycache__
+docs
+frontend/dist
+frontend/observability

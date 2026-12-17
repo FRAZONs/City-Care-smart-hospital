@@ -1,0 +1,601 @@
+services:
+  eventhub:
+    environment:
+      BUS_MODE: http
+      EVENTHUB_URL: http://eventhub:8000
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in your shell or an untracked .env}
+      PATIENT_REF_HMAC_KEY: ${PATIENT_REF_HMAC_KEY:?set PATIENT_REF_HMAC_KEY}
+      APPLICATIONINSIGHTS_CONNECTION_STRING: ${APPLICATIONINSIGHTS_CONNECTION_STRING:-}
+      AGENT_LLM: ${AGENT_LLM:-on}
+      SVC_IDENTITY_URL: http://identity:8000
+      SVC_PATIENT_URL: http://patient:8000
+      SVC_DOCTOR_STAFF_URL: http://doctor_staff:8000
+      SVC_APPOINTMENT_URL: http://appointment:8000
+      SVC_EMR_URL: http://emr:8000
+      SVC_LAB_URL: http://lab:8000
+      SVC_PHARMACY_URL: http://pharmacy:8000
+      SVC_BILLING_URL: http://billing:8000
+      SVC_BED_WARD_URL: http://bed_ward:8000
+      SVC_NOTIFICATION_URL: http://notification:8000
+      SVC_AGENTS_URL: http://agents:8000
+      SVC_ORCHESTRATOR_URL: http://orchestrator:8000
+      DATA_DIR: /data
+      SH_BLOB: ${SH_BLOB:-on}
+      APP: services.eventhub.app:create_app
+    image: smarthospital:local
+    env_file:
+    - path: .env
+      required: false
+    restart: unless-stopped
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request;urllib.request.urlopen('http://localhost:8000/health')
+      interval: 10s
+      timeout: 3s
+      retries: 10
+  gateway:
+    environment:
+      BUS_MODE: http
+      EVENTHUB_URL: http://eventhub:8000
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in your shell or an untracked .env}
+      PATIENT_REF_HMAC_KEY: ${PATIENT_REF_HMAC_KEY:?set PATIENT_REF_HMAC_KEY}
+      APPLICATIONINSIGHTS_CONNECTION_STRING: ${APPLICATIONINSIGHTS_CONNECTION_STRING:-}
+      AGENT_LLM: ${AGENT_LLM:-on}
+      SVC_IDENTITY_URL: http://identity:8000
+      SVC_PATIENT_URL: http://patient:8000
+      SVC_DOCTOR_STAFF_URL: http://doctor_staff:8000
+      SVC_APPOINTMENT_URL: http://appointment:8000
+      SVC_EMR_URL: http://emr:8000
+      SVC_LAB_URL: http://lab:8000
+      SVC_PHARMACY_URL: http://pharmacy:8000
+      SVC_BILLING_URL: http://billing:8000
+      SVC_BED_WARD_URL: http://bed_ward:8000
+      SVC_NOTIFICATION_URL: http://notification:8000
+      SVC_AGENTS_URL: http://agents:8000
+      SVC_ORCHESTRATOR_URL: http://orchestrator:8000
+      DATA_DIR: /data
+      SH_BLOB: ${SH_BLOB:-on}
+      APP: services.gateway.app:create_app
+    restart: unless-stopped
+    ports:
+    - 8100:8000
+    depends_on:
+      identity:
+        condition: service_healthy
+      orchestrator:
+        condition: service_healthy
+    image: smarthospital:local
+    env_file:
+    - path: .env
+      required: false
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request;urllib.request.urlopen('http://localhost:8000/health')
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    build:
+      context: .
+  identity:
+    environment:
+      BUS_MODE: http
+      EVENTHUB_URL: http://eventhub:8000
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in your shell or an untracked .env}
+      PATIENT_REF_HMAC_KEY: ${PATIENT_REF_HMAC_KEY:?set PATIENT_REF_HMAC_KEY}
+      APPLICATIONINSIGHTS_CONNECTION_STRING: ${APPLICATIONINSIGHTS_CONNECTION_STRING:-}
+      AGENT_LLM: ${AGENT_LLM:-on}
+      SVC_IDENTITY_URL: http://identity:8000
+      SVC_PATIENT_URL: http://patient:8000
+      SVC_DOCTOR_STAFF_URL: http://doctor_staff:8000
+      SVC_APPOINTMENT_URL: http://appointment:8000
+      SVC_EMR_URL: http://emr:8000
+      SVC_LAB_URL: http://lab:8000
+      SVC_PHARMACY_URL: http://pharmacy:8000
+      SVC_BILLING_URL: http://billing:8000
+      SVC_BED_WARD_URL: http://bed_ward:8000
+      SVC_NOTIFICATION_URL: http://notification:8000
+      SVC_AGENTS_URL: http://agents:8000
+      SVC_ORCHESTRATOR_URL: http://orchestrator:8000
+      DATA_DIR: /data
+      SH_BLOB: ${SH_BLOB:-on}
+      APP: services.identity.app:create_app
+    restart: unless-stopped
+    volumes:
+    - identity-data:/data
+    depends_on:
+      eventhub:
+        condition: service_healthy
+    image: smarthospital:local
+    env_file:
+    - path: .env
+      required: false
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request;urllib.request.urlopen('http://localhost:8000/health')
+      interval: 10s
+      timeout: 3s
+      retries: 10
+  patient:
+    environment:
+      BUS_MODE: http
+      EVENTHUB_URL: http://eventhub:8000
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in your shell or an untracked .env}
+      PATIENT_REF_HMAC_KEY: ${PATIENT_REF_HMAC_KEY:?set PATIENT_REF_HMAC_KEY}
+      APPLICATIONINSIGHTS_CONNECTION_STRING: ${APPLICATIONINSIGHTS_CONNECTION_STRING:-}
+      AGENT_LLM: ${AGENT_LLM:-on}
+      SVC_IDENTITY_URL: http://identity:8000
+      SVC_PATIENT_URL: http://patient:8000
+      SVC_DOCTOR_STAFF_URL: http://doctor_staff:8000
+      SVC_APPOINTMENT_URL: http://appointment:8000
+      SVC_EMR_URL: http://emr:8000
+      SVC_LAB_URL: http://lab:8000
+      SVC_PHARMACY_URL: http://pharmacy:8000
+      SVC_BILLING_URL: http://billing:8000
+      SVC_BED_WARD_URL: http://bed_ward:8000
+      SVC_NOTIFICATION_URL: http://notification:8000
+      SVC_AGENTS_URL: http://agents:8000
+      SVC_ORCHESTRATOR_URL: http://orchestrator:8000
+      DATA_DIR: /data
+      SH_BLOB: ${SH_BLOB:-on}
+      APP: services.patient.app:create_app
+    restart: unless-stopped
+    volumes:
+    - patient-data:/data
+    depends_on:
+      eventhub:
+        condition: service_healthy
+    image: smarthospital:local
+    env_file:
+    - path: .env
+      required: false
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request;urllib.request.urlopen('http://localhost:8000/health')
+      interval: 10s
+      timeout: 3s
+      retries: 10
+  doctor_staff:
+    environment:
+      BUS_MODE: http
+      EVENTHUB_URL: http://eventhub:8000
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in your shell or an untracked .env}
+      PATIENT_REF_HMAC_KEY: ${PATIENT_REF_HMAC_KEY:?set PATIENT_REF_HMAC_KEY}
+      APPLICATIONINSIGHTS_CONNECTION_STRING: ${APPLICATIONINSIGHTS_CONNECTION_STRING:-}
+      AGENT_LLM: ${AGENT_LLM:-on}
+      SVC_IDENTITY_URL: http://identity:8000
+      SVC_PATIENT_URL: http://patient:8000
+      SVC_DOCTOR_STAFF_URL: http://doctor_staff:8000
+      SVC_APPOINTMENT_URL: http://appointment:8000
+      SVC_EMR_URL: http://emr:8000
+      SVC_LAB_URL: http://lab:8000
+      SVC_PHARMACY_URL: http://pharmacy:8000
+      SVC_BILLING_URL: http://billing:8000
+      SVC_BED_WARD_URL: http://bed_ward:8000
+      SVC_NOTIFICATION_URL: http://notification:8000
+      SVC_AGENTS_URL: http://agents:8000
+      SVC_ORCHESTRATOR_URL: http://orchestrator:8000
+      DATA_DIR: /data
+      SH_BLOB: ${SH_BLOB:-on}
+      APP: services.doctor_staff.app:create_app
+    restart: unless-stopped
+    volumes:
+    - doctor_staff-data:/data
+    depends_on:
+      eventhub:
+        condition: service_healthy
+    image: smarthospital:local
+    env_file:
+    - path: .env
+      required: false
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request;urllib.request.urlopen('http://localhost:8000/health')
+      interval: 10s
+      timeout: 3s
+      retries: 10
+  appointment:
+    environment:
+      BUS_MODE: http
+      EVENTHUB_URL: http://eventhub:8000
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in your shell or an untracked .env}
+      PATIENT_REF_HMAC_KEY: ${PATIENT_REF_HMAC_KEY:?set PATIENT_REF_HMAC_KEY}
+      APPLICATIONINSIGHTS_CONNECTION_STRING: ${APPLICATIONINSIGHTS_CONNECTION_STRING:-}
+      AGENT_LLM: ${AGENT_LLM:-on}
+      SVC_IDENTITY_URL: http://identity:8000
+      SVC_PATIENT_URL: http://patient:8000
+      SVC_DOCTOR_STAFF_URL: http://doctor_staff:8000
+      SVC_APPOINTMENT_URL: http://appointment:8000
+      SVC_EMR_URL: http://emr:8000
+      SVC_LAB_URL: http://lab:8000
+      SVC_PHARMACY_URL: http://pharmacy:8000
+      SVC_BILLING_URL: http://billing:8000
+      SVC_BED_WARD_URL: http://bed_ward:8000
+      SVC_NOTIFICATION_URL: http://notification:8000
+      SVC_AGENTS_URL: http://agents:8000
+      SVC_ORCHESTRATOR_URL: http://orchestrator:8000
+      DATA_DIR: /data
+      SH_BLOB: ${SH_BLOB:-on}
+      APP: services.appointment.app:create_app
+    restart: unless-stopped
+    volumes:
+    - appointment-data:/data
+    depends_on:
+      eventhub:
+        condition: service_healthy
+    image: smarthospital:local
+    env_file:
+    - path: .env
+      required: false
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request;urllib.request.urlopen('http://localhost:8000/health')
+      interval: 10s
+      timeout: 3s
+      retries: 10
+  emr:
+    environment:
+      BUS_MODE: http
+      EVENTHUB_URL: http://eventhub:8000
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in your shell or an untracked .env}
+      PATIENT_REF_HMAC_KEY: ${PATIENT_REF_HMAC_KEY:?set PATIENT_REF_HMAC_KEY}
+      APPLICATIONINSIGHTS_CONNECTION_STRING: ${APPLICATIONINSIGHTS_CONNECTION_STRING:-}
+      AGENT_LLM: ${AGENT_LLM:-on}
+      SVC_IDENTITY_URL: http://identity:8000
+      SVC_PATIENT_URL: http://patient:8000
+      SVC_DOCTOR_STAFF_URL: http://doctor_staff:8000
+      SVC_APPOINTMENT_URL: http://appointment:8000
+      SVC_EMR_URL: http://emr:8000
+      SVC_LAB_URL: http://lab:8000
+      SVC_PHARMACY_URL: http://pharmacy:8000
+      SVC_BILLING_URL: http://billing:8000
+      SVC_BED_WARD_URL: http://bed_ward:8000
+      SVC_NOTIFICATION_URL: http://notification:8000
+      SVC_AGENTS_URL: http://agents:8000
+      SVC_ORCHESTRATOR_URL: http://orchestrator:8000
+      DATA_DIR: /data
+      SH_BLOB: ${SH_BLOB:-on}
+      APP: services.emr.app:create_app
+    restart: unless-stopped
+    volumes:
+    - emr-data:/data
+    depends_on:
+      eventhub:
+        condition: service_healthy
+    image: smarthospital:local
+    env_file:
+    - path: .env
+      required: false
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request;urllib.request.urlopen('http://localhost:8000/health')
+      interval: 10s
+      timeout: 3s
+      retries: 10
+  lab:
+    environment:
+      BUS_MODE: http
+      EVENTHUB_URL: http://eventhub:8000
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in your shell or an untracked .env}
+      PATIENT_REF_HMAC_KEY: ${PATIENT_REF_HMAC_KEY:?set PATIENT_REF_HMAC_KEY}
+      APPLICATIONINSIGHTS_CONNECTION_STRING: ${APPLICATIONINSIGHTS_CONNECTION_STRING:-}
+      AGENT_LLM: ${AGENT_LLM:-on}
+      SVC_IDENTITY_URL: http://identity:8000
+      SVC_PATIENT_URL: http://patient:8000
+      SVC_DOCTOR_STAFF_URL: http://doctor_staff:8000
+      SVC_APPOINTMENT_URL: http://appointment:8000
+      SVC_EMR_URL: http://emr:8000
+      SVC_LAB_URL: http://lab:8000
+      SVC_PHARMACY_URL: http://pharmacy:8000
+      SVC_BILLING_URL: http://billing:8000
+      SVC_BED_WARD_URL: http://bed_ward:8000
+      SVC_NOTIFICATION_URL: http://notification:8000
+      SVC_AGENTS_URL: http://agents:8000
+      SVC_ORCHESTRATOR_URL: http://orchestrator:8000
+      DATA_DIR: /data
+      SH_BLOB: ${SH_BLOB:-on}
+      APP: services.lab.app:create_app
+    restart: unless-stopped
+    volumes:
+    - lab-data:/data
+    depends_on:
+      eventhub:
+        condition: service_healthy
+    image: smarthospital:local
+    env_file:
+    - path: .env
+      required: false
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request;urllib.request.urlopen('http://localhost:8000/health')
+      interval: 10s
+      timeout: 3s
+      retries: 10
+  pharmacy:
+    environment:
+      BUS_MODE: http
+      EVENTHUB_URL: http://eventhub:8000
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in your shell or an untracked .env}
+      PATIENT_REF_HMAC_KEY: ${PATIENT_REF_HMAC_KEY:?set PATIENT_REF_HMAC_KEY}
+      APPLICATIONINSIGHTS_CONNECTION_STRING: ${APPLICATIONINSIGHTS_CONNECTION_STRING:-}
+      AGENT_LLM: ${AGENT_LLM:-on}
+      SVC_IDENTITY_URL: http://identity:8000
+      SVC_PATIENT_URL: http://patient:8000
+      SVC_DOCTOR_STAFF_URL: http://doctor_staff:8000
+      SVC_APPOINTMENT_URL: http://appointment:8000
+      SVC_EMR_URL: http://emr:8000
+      SVC_LAB_URL: http://lab:8000
+      SVC_PHARMACY_URL: http://pharmacy:8000
+      SVC_BILLING_URL: http://billing:8000
+      SVC_BED_WARD_URL: http://bed_ward:8000
+      SVC_NOTIFICATION_URL: http://notification:8000
+      SVC_AGENTS_URL: http://agents:8000
+      SVC_ORCHESTRATOR_URL: http://orchestrator:8000
+      DATA_DIR: /data
+      SH_BLOB: ${SH_BLOB:-on}
+      APP: services.pharmacy.app:create_app
+    restart: unless-stopped
+    volumes:
+    - pharmacy-data:/data
+    depends_on:
+      eventhub:
+        condition: service_healthy
+    image: smarthospital:local
+    env_file:
+    - path: .env
+      required: false
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request;urllib.request.urlopen('http://localhost:8000/health')
+      interval: 10s
+      timeout: 3s
+      retries: 10
+  billing:
+    environment:
+      BUS_MODE: http
+      EVENTHUB_URL: http://eventhub:8000
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in your shell or an untracked .env}
+      PATIENT_REF_HMAC_KEY: ${PATIENT_REF_HMAC_KEY:?set PATIENT_REF_HMAC_KEY}
+      APPLICATIONINSIGHTS_CONNECTION_STRING: ${APPLICATIONINSIGHTS_CONNECTION_STRING:-}
+      AGENT_LLM: ${AGENT_LLM:-on}
+      SVC_IDENTITY_URL: http://identity:8000
+      SVC_PATIENT_URL: http://patient:8000
+      SVC_DOCTOR_STAFF_URL: http://doctor_staff:8000
+      SVC_APPOINTMENT_URL: http://appointment:8000
+      SVC_EMR_URL: http://emr:8000
+      SVC_LAB_URL: http://lab:8000
+      SVC_PHARMACY_URL: http://pharmacy:8000
+      SVC_BILLING_URL: http://billing:8000
+      SVC_BED_WARD_URL: http://bed_ward:8000
+      SVC_NOTIFICATION_URL: http://notification:8000
+      SVC_AGENTS_URL: http://agents:8000
+      SVC_ORCHESTRATOR_URL: http://orchestrator:8000
+      DATA_DIR: /data
+      SH_BLOB: ${SH_BLOB:-on}
+      APP: services.billing.app:create_app
+    restart: unless-stopped
+    volumes:
+    - billing-data:/data
+    depends_on:
+      eventhub:
+        condition: service_healthy
+    image: smarthospital:local
+    env_file:
+    - path: .env
+      required: false
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request;urllib.request.urlopen('http://localhost:8000/health')
+      interval: 10s
+      timeout: 3s
+      retries: 10
+  bed_ward:
+    environment:
+      BUS_MODE: http
+      EVENTHUB_URL: http://eventhub:8000
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in your shell or an untracked .env}
+      PATIENT_REF_HMAC_KEY: ${PATIENT_REF_HMAC_KEY:?set PATIENT_REF_HMAC_KEY}
+      APPLICATIONINSIGHTS_CONNECTION_STRING: ${APPLICATIONINSIGHTS_CONNECTION_STRING:-}
+      AGENT_LLM: ${AGENT_LLM:-on}
+      SVC_IDENTITY_URL: http://identity:8000
+      SVC_PATIENT_URL: http://patient:8000
+      SVC_DOCTOR_STAFF_URL: http://doctor_staff:8000
+      SVC_APPOINTMENT_URL: http://appointment:8000
+      SVC_EMR_URL: http://emr:8000
+      SVC_LAB_URL: http://lab:8000
+      SVC_PHARMACY_URL: http://pharmacy:8000
+      SVC_BILLING_URL: http://billing:8000
+      SVC_BED_WARD_URL: http://bed_ward:8000
+      SVC_NOTIFICATION_URL: http://notification:8000
+      SVC_AGENTS_URL: http://agents:8000
+      SVC_ORCHESTRATOR_URL: http://orchestrator:8000
+      DATA_DIR: /data
+      SH_BLOB: ${SH_BLOB:-on}
+      APP: services.bed_ward.app:create_app
+    restart: unless-stopped
+    volumes:
+    - bed_ward-data:/data
+    depends_on:
+      eventhub:
+        condition: service_healthy
+    image: smarthospital:local
+    env_file:
+    - path: .env
+      required: false
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request;urllib.request.urlopen('http://localhost:8000/health')
+      interval: 10s
+      timeout: 3s
+      retries: 10
+  notification:
+    environment:
+      BUS_MODE: http
+      EVENTHUB_URL: http://eventhub:8000
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in your shell or an untracked .env}
+      PATIENT_REF_HMAC_KEY: ${PATIENT_REF_HMAC_KEY:?set PATIENT_REF_HMAC_KEY}
+      APPLICATIONINSIGHTS_CONNECTION_STRING: ${APPLICATIONINSIGHTS_CONNECTION_STRING:-}
+      AGENT_LLM: ${AGENT_LLM:-on}
+      SVC_IDENTITY_URL: http://identity:8000
+      SVC_PATIENT_URL: http://patient:8000
+      SVC_DOCTOR_STAFF_URL: http://doctor_staff:8000
+      SVC_APPOINTMENT_URL: http://appointment:8000
+      SVC_EMR_URL: http://emr:8000
+      SVC_LAB_URL: http://lab:8000
+      SVC_PHARMACY_URL: http://pharmacy:8000
+      SVC_BILLING_URL: http://billing:8000
+      SVC_BED_WARD_URL: http://bed_ward:8000
+      SVC_NOTIFICATION_URL: http://notification:8000
+      SVC_AGENTS_URL: http://agents:8000
+      SVC_ORCHESTRATOR_URL: http://orchestrator:8000
+      DATA_DIR: /data
+      SH_BLOB: ${SH_BLOB:-on}
+      APP: services.notification.app:create_app
+    restart: unless-stopped
+    volumes:
+    - notification-data:/data
+    depends_on:
+      eventhub:
+        condition: service_healthy
+    image: smarthospital:local
+    env_file:
+    - path: .env
+      required: false
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request;urllib.request.urlopen('http://localhost:8000/health')
+      interval: 10s
+      timeout: 3s
+      retries: 10
+  agents:
+    environment:
+      BUS_MODE: http
+      EVENTHUB_URL: http://eventhub:8000
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in your shell or an untracked .env}
+      PATIENT_REF_HMAC_KEY: ${PATIENT_REF_HMAC_KEY:?set PATIENT_REF_HMAC_KEY}
+      APPLICATIONINSIGHTS_CONNECTION_STRING: ${APPLICATIONINSIGHTS_CONNECTION_STRING:-}
+      AGENT_LLM: ${AGENT_LLM:-on}
+      SVC_IDENTITY_URL: http://identity:8000
+      SVC_PATIENT_URL: http://patient:8000
+      SVC_DOCTOR_STAFF_URL: http://doctor_staff:8000
+      SVC_APPOINTMENT_URL: http://appointment:8000
+      SVC_EMR_URL: http://emr:8000
+      SVC_LAB_URL: http://lab:8000
+      SVC_PHARMACY_URL: http://pharmacy:8000
+      SVC_BILLING_URL: http://billing:8000
+      SVC_BED_WARD_URL: http://bed_ward:8000
+      SVC_NOTIFICATION_URL: http://notification:8000
+      SVC_AGENTS_URL: http://agents:8000
+      SVC_ORCHESTRATOR_URL: http://orchestrator:8000
+      DATA_DIR: /data
+      SH_BLOB: ${SH_BLOB:-on}
+      APP: agents.service:create_agents_app
+    restart: unless-stopped
+    volumes:
+    - agents-data:/data
+    depends_on:
+      eventhub:
+        condition: service_healthy
+    image: smarthospital:local
+    env_file:
+    - path: .env
+      required: false
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request;urllib.request.urlopen('http://localhost:8000/health')
+      interval: 10s
+      timeout: 3s
+      retries: 10
+  orchestrator:
+    environment:
+      BUS_MODE: http
+      EVENTHUB_URL: http://eventhub:8000
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in your shell or an untracked .env}
+      PATIENT_REF_HMAC_KEY: ${PATIENT_REF_HMAC_KEY:?set PATIENT_REF_HMAC_KEY}
+      APPLICATIONINSIGHTS_CONNECTION_STRING: ${APPLICATIONINSIGHTS_CONNECTION_STRING:-}
+      AGENT_LLM: ${AGENT_LLM:-on}
+      SVC_IDENTITY_URL: http://identity:8000
+      SVC_PATIENT_URL: http://patient:8000
+      SVC_DOCTOR_STAFF_URL: http://doctor_staff:8000
+      SVC_APPOINTMENT_URL: http://appointment:8000
+      SVC_EMR_URL: http://emr:8000
+      SVC_LAB_URL: http://lab:8000
+      SVC_PHARMACY_URL: http://pharmacy:8000
+      SVC_BILLING_URL: http://billing:8000
+      SVC_BED_WARD_URL: http://bed_ward:8000
+      SVC_NOTIFICATION_URL: http://notification:8000
+      SVC_AGENTS_URL: http://agents:8000
+      SVC_ORCHESTRATOR_URL: http://orchestrator:8000
+      DATA_DIR: /data
+      SH_BLOB: ${SH_BLOB:-on}
+      APP: agents.service:create_orchestrator_app
+    restart: unless-stopped
+    volumes:
+    - orchestrator-data:/data
+    depends_on:
+      eventhub:
+        condition: service_healthy
+    image: smarthospital:local
+    env_file:
+    - path: .env
+      required: false
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request;urllib.request.urlopen('http://localhost:8000/health')
+      interval: 10s
+      timeout: 3s
+      retries: 10
+volumes:
+  identity-data: {}
+  patient-data: {}
+  doctor_staff-data: {}
+  appointment-data: {}
+  emr-data: {}
+  lab-data: {}
+  pharmacy-data: {}
+  billing-data: {}
+  bed_ward-data: {}
+  notification-data: {}
+  agents-data: {}
+  orchestrator-data: {}

@@ -1,0 +1,72 @@
+{
+ "version": "Notebook/1.0",
+ "items": [
+  {
+   "type": 9,
+   "name": "params",
+   "content": {
+    "version": "KqlParameterItem/1.0",
+    "parameters": [
+     {
+      "id": "tr",
+      "version": "KqlParameterItem/1.0",
+      "name": "TimeRange",
+      "type": 4,
+      "value": {
+       "durationMs": 86400000
+      }
+     }
+    ]
+   }
+  },
+  {
+   "type": 3,
+   "name": "q0",
+   "content": {
+    "version": "KqlItem/1.0",
+    "title": "Active and dead-letter messages",
+    "query": "AzureMetrics | where ResourceProvider=='MICROSOFT.SERVICEBUS' and MetricName in ('ActiveMessages','DeadletteredMessages') | summarize max(Maximum) by MetricName, bin(TimeGenerated,5m)",
+    "size": 0,
+    "timeContext": {
+     "durationMs": 86400000
+    },
+    "timeContextFromParameter": "TimeRange",
+    "queryType": 0,
+    "resourceType": "microsoft.operationalinsights/workspaces"
+   }
+  },
+  {
+   "type": 3,
+   "name": "q1",
+   "content": {
+    "version": "KqlItem/1.0",
+    "title": "Published vs consumed",
+    "query": "AppMetrics | where Name in ('sh.events.published','sh.events.consumed') | summarize n=sum(Sum) by Name, tostring(Properties.event_type)",
+    "size": 0,
+    "timeContext": {
+     "durationMs": 86400000
+    },
+    "timeContextFromParameter": "TimeRange",
+    "queryType": 0,
+    "resourceType": "microsoft.operationalinsights/workspaces"
+   }
+  },
+  {
+   "type": 3,
+   "name": "q2",
+   "content": {
+    "version": "KqlItem/1.0",
+    "title": "Event latency p95",
+    "query": "AppMetrics | where Name=='sh.events.latency_ms' | summarize avg(Sum/Count) by tostring(Properties.event_type)",
+    "size": 0,
+    "timeContext": {
+     "durationMs": 86400000
+    },
+    "timeContextFromParameter": "TimeRange",
+    "queryType": 0,
+    "resourceType": "microsoft.operationalinsights/workspaces"
+   }
+  }
+ ],
+ "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}

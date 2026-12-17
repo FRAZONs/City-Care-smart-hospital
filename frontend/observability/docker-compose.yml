@@ -1,0 +1,25 @@
+# Prometheus + Grafana for the CityCare Smart Hospital platform.  Start:  docker compose -f frontend/observability/docker-compose.yml up -d
+# Prometheus  http://localhost:9091      Grafana  http://localhost:3001  (viewer is anonymous, admin password: set GRAFANA_PASSWORD)
+name: citycare-observability
+services:
+  prometheus:
+    image: prom/prometheus:latest
+    ports: ["127.0.0.1:9091:9090"]
+    volumes: ["./prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    restart: unless-stopped
+  grafana:
+    image: grafana/grafana:latest
+    ports: ["127.0.0.1:3001:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-citycare-admin}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_SECURITY_ALLOW_EMBEDDING: "true"
+      GF_USERS_DEFAULT_THEME: light
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/citycare.json
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on: [prometheus]
+    restart: unless-stopped

@@ -1,0 +1,12 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+scrape_configs:
+  - job_name: smarthospital
+    metrics_path: /ui/prom
+    authorization:
+      type: Bearer
+      credentials: citycare-metrics
+    static_configs:
+      - targets: ["host.docker.internal:8000"]
+        labels: {env: local}

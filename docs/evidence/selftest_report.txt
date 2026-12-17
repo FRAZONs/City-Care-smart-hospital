@@ -1,0 +1,48 @@
+CityCare web tier self test - 2026-12-17 21:28
+45/45 checks passed
+
+PASS  [A05 Misconfiguration] CSP, X-Frame-Options, nosniff, Referrer-Policy on every response
+PASS  [A05 Misconfiguration] CSP forbids inline script and framing (script-src 'self', frame-ancestors 'none')
+PASS  [A05 Misconfiguration] API docs and OpenAPI schema not exposed (CWE-200)
+PASS  [A05 Misconfiguration] personal-data responses are not cacheable (CWE-524)
+PASS  [A05 Misconfiguration] malformed input returns a clean error, no stack trace (CWE-209)
+PASS  [A01 Access control] monitoring needs a token
+PASS  [A01 Access control] patient cannot read monitoring
+PASS  [A01 Access control] site-reliability role can read monitoring
+PASS  [A01 Access control] raw Prometheus metrics need the scrape token
+PASS  [A01 Access control] only administrators can create staff
+PASS  [A01 Access control] patient cannot open another patient's record (IDOR, CWE-639)
+PASS  [A01 Access control] patient cannot read another patient's EMR
+PASS  [A01 Access control] patient cannot issue queue tokens or add insurance policies
+PASS  [A01 Access control] staff cannot use the patient concierge; patients cannot use the staff assistant
+PASS  [A01 Access control] mass assignment ignored: extra 'role' field cannot make an administrator
+PASS  [A07 Auth failures] tampered token signature rejected (CWE-347)
+PASS  [A07 Auth failures] 'alg: none' token rejected
+PASS  [A07 Auth failures] weak passwords refused (CWE-521)
+PASS  [A03 Injection] SQL injection in login is just a failed login (CWE-89)
+PASS  [A07 Auth failures] account locks after 5 failed sign-ins (CWE-307)
+PASS  [A07 Auth failures] locked account refuses even the right password until the lock ends
+PASS  [A03 Injection / LLM01] prompt injection blocked in the patient concierge
+PASS  [A03 Injection / LLM01] prompt injection blocked in the staff assistant
+PASS  [A03 Injection] stored XSS neutralised: HTML is stripped and escaped (CWE-79)
+PASS  [A03 Injection] feedback rating range enforced (CWE-20)
+PASS  [A04 Insecure design] oversized request rejected (CWE-770)
+PASS  [Queue service] reception issues a token; repeat issue is idempotent
+PASS  [Queue service] patient sees own position, board is readable
+PASS  [Queue service] token can be called then completed (doctor of that queue only)
+PASS  [Insurance service] small claim auto-approved with co-pay, big claim goes to review, no policy is rejected
+PASS  [Insurance service] patient sees only their own claims; only an administrator can decide a review
+PASS  [Care tasks service] doctor assigns, nurse starts and completes, lab cannot see tasks
+PASS  [Care tasks service] nurse leaves a shift handover note
+PASS  [Requests service] doctor raises a lab request; lab sees it, pharmacy does not, lab completes it
+PASS  [Feedback service] administrator sees average rating
+PASS  [Fallback rules] model offline: concierge still understands and offers slots using rules
+PASS  [Agent memory] concierge remembers the last department (rule path) and reuses it
+PASS  [Fallback rules] model offline: greeting answered from rules
+PASS  [Fallback rules] model offline: staff assistant routes by rules to the patient lookup
+PASS  [Agent memory] staff assistant resolves 'her' to the last patient discussed
+PASS  [Fallback rules] model offline: interaction check still runs
+PASS  [Fallback rules] model offline: admin statistics answered
+PASS  [Agent memory] user can see what is remembered
+PASS  [Agent memory] user can erase their memory
+PASS  [A04 Insecure design] registration endpoint is rate limited (CWE-770)

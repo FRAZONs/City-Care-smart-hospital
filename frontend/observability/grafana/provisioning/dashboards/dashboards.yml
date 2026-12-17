@@ -1,0 +1,6 @@
+apiVersion: 1
+providers:
+  - name: smarthospital
+    folder: CityCare
+    type: file
+    options: {path: /var/lib/grafana/dashboards}

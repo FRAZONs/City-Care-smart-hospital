@@ -1,0 +1,104 @@
+{
+ "version": "Notebook/1.0",
+ "items": [
+  {
+   "type": 9,
+   "name": "params",
+   "content": {
+    "version": "KqlParameterItem/1.0",
+    "parameters": [
+     {
+      "id": "tr",
+      "version": "KqlParameterItem/1.0",
+      "name": "TimeRange",
+      "type": 4,
+      "value": {
+       "durationMs": 86400000
+      }
+     }
+    ]
+   }
+  },
+  {
+   "type": 3,
+   "name": "q0",
+   "content": {
+    "version": "KqlItem/1.0",
+    "title": "Runs by agent and status",
+    "query": "AppMetrics | where Name=='sh.agent.runs' | summarize n=sum(Sum) by tostring(Properties.agent), tostring(Properties.status), bin(TimeGenerated,1h)",
+    "size": 0,
+    "timeContext": {
+     "durationMs": 86400000
+    },
+    "timeContextFromParameter": "TimeRange",
+    "queryType": 0,
+    "resourceType": "microsoft.operationalinsights/workspaces"
+   }
+  },
+  {
+   "type": 3,
+   "name": "q1",
+   "content": {
+    "version": "KqlItem/1.0",
+    "title": "Guardrail blocks by rule",
+    "query": "AppMetrics | where Name=='sh.agent.guardrail_blocks' | summarize n=sum(Sum) by tostring(Properties.rule)",
+    "size": 0,
+    "timeContext": {
+     "durationMs": 86400000
+    },
+    "timeContextFromParameter": "TimeRange",
+    "queryType": 0,
+    "resourceType": "microsoft.operationalinsights/workspaces"
+   }
+  },
+  {
+   "type": 3,
+   "name": "q2",
+   "content": {
+    "version": "KqlItem/1.0",
+    "title": "Approvals and wait",
+    "query": "AppMetrics | where Name in ('sh.agent.approvals','sh.agent.approval_wait_ms') | summarize n=sum(Sum) by Name, tostring(Properties.outcome)",
+    "size": 0,
+    "timeContext": {
+     "durationMs": 86400000
+    },
+    "timeContextFromParameter": "TimeRange",
+    "queryType": 0,
+    "resourceType": "microsoft.operationalinsights/workspaces"
+   }
+  },
+  {
+   "type": 3,
+   "name": "q3",
+   "content": {
+    "version": "KqlItem/1.0",
+    "title": "Tokens and cost driver",
+    "query": "AppMetrics | where Name=='sh.llm.tokens' | summarize tokens=sum(Sum) by tostring(Properties.agent), bin(TimeGenerated,1d)",
+    "size": 0,
+    "timeContext": {
+     "durationMs": 86400000
+    },
+    "timeContextFromParameter": "TimeRange",
+    "queryType": 0,
+    "resourceType": "microsoft.operationalinsights/workspaces"
+   }
+  },
+  {
+   "type": 3,
+   "name": "q4",
+   "content": {
+    "version": "KqlItem/1.0",
+    "title": "LLM errors / 429",
+    "query": "AppMetrics | where Name=='sh.llm.errors' | summarize n=sum(Sum) by tostring(Properties.code)",
+    "size": 0,
+    "timeContext": {
+     "durationMs": 86400000
+    },
+    "timeContextFromParameter": "TimeRange",
+    "queryType": 0,
+    "resourceType": "microsoft.operationalinsights/workspaces"
+   }
+  }
+ ],
+ "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}

@@ -1,0 +1,29 @@
+# CityCare web tier: security controls (OWASP Top 10 2021, OWASP LLM Top 10, CWE)
+
+Everything below is enforced in code and exercised by `python frontend/selftest.py` (45+ automated checks, report in `docs/evidence/selftest_report.txt`).
+Code: `frontend/security.py` (headers, limits, lockout), `frontend/guard.py` (prompt-injection and password policy), per-service `require_role` checks in `common/auth.py`.
+
+| OWASP | CWE | Control | Where | Verified by |
+|---|---|---|---|---|
+| A01 Broken access control | 284, 639, 862 | Deny by default JWT roles on every service route. A patient can only read their own record, appointments, claims, queue token and feedback. Staff-only `/ui/*` routes check the role. Monitoring and raw metrics are limited to administrator / site reliability. Mass assignment ignored (extra `role` field on sign-up). | `common/auth.py`, each service, `server.py` | IDOR, role and mass-assignment checks |
+| A02 Cryptographic failures | 327, 759 | PBKDF2-SHA256 with random salt, HS256 JWT signed with a secret from the environment, 15 minute tokens, token kept in browser memory only (not localStorage). Secrets never logged. | `services/identity`, `common/auth.py` | tampered token and `alg:none` rejected |
+| A03 Injection | 79, 89, 77 | Parameterised SQL only (SQLAlchemy). React escapes output. CSP blocks inline script. Free-text fields strip HTML and escape (feedback). Strict field patterns (names, usernames, ids, enums). | `common/store.py`, `services/feedback`, Pydantic models | SQL-in-login, stored XSS checks |
+| A04 Insecure design | 770, 400 | Request size limit (200 KB web, 100 KB gateway), per-route rate limits (register, both chats), gateway rate limit, bookings protected from double booking by a unique constraint, AI actions need human confirmation or approval. | `security.py`, gateway | oversize and rate-limit checks |
+| A05 Security misconfiguration | 16, 200, 209, 693, 1021 | CSP (`script-src 'self'`, `frame-ancestors 'none'`), `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP/CORP, `Cache-Control: no-store` on personal data, API docs and OpenAPI disabled, no CORS, generic error bodies, container runs as non-root, read-only filesystem, all capabilities dropped. | `security.py`, `Dockerfile`, `docker-compose.ui.yml` | header, docs and error checks |
+| A06 Vulnerable components | 1104 | `npm audit`: 0 vulnerabilities. `pip-audit`: only `pytest` (test tool, not shipped in the runtime image). `bandit` on new code: 0 medium or high findings. | CI-style scripts | run results in the report below |
+| A07 Identification and authentication failures | 307, 521, 613 | 5 failed sign-ins lock the account for 5 minutes, per-IP sign-in limit, password policy (8+ characters, letter and number, not common, not the username), generic "invalid credentials" message, session ends on token expiry and the UI returns to sign-in. | `security.py`, `guard.py`, `ui.jsx` | lockout and weak-password checks |
+| A08 Software and data integrity | 345, 502 | Locked npm and pinned pip versions, JSON only (no deserialisation of untrusted objects), events validated against the catalogue, AI output re-checked against data before it is shown. | `package-lock.json`, `requirements.txt`, `common/events.py` | contract tests |
+| A09 Logging and monitoring failures | 778, 532 | Append-only audit log per service, structured logs without personal data, security counters (failed sign-ins, lockouts, blocked prompts, rate limits, denied metrics) exported to Prometheus and drawn in Grafana. | `common/store.py`, `telemetry`, Grafana panels | metrics visible in `/ui/prom_view` |
+| A10 SSRF | 918 | No endpoint fetches a user-supplied URL. The only outbound calls go to fixed internal services and the configured model host. | design | review |
+| LLM01 Prompt injection | 77, 94 | Instruction-override patterns are refused before any model or tool runs. The model only chooses a tool from an allow-list per role, tools run with the caller's own token, and answers are checked against the data (no new numbers, no diagnosis wording). | `guard.py`, `llm_concierge.py`, `staff_agent.py` | injection checks (both agents) |
+| LLM06 Sensitive information disclosure | 200 | Staff assistant tools are role-scoped (reception cannot ask medicine or allergy questions), agent memory holds no secrets and can be read or erased by the user. | `staff_agent.py`, `memory.py` | role and memory checks |
+| LLM04 Model denial of service | 400 | Input capped at 500 characters, chat rate limited, model call timeout, automatic fall back to predefined rules when the model fails. | `guard.py`, `security.py` | model-offline checks |
+
+## Known limits (be honest about these before any real deployment)
+- All seeded demo accounts share the password `Passw0rd!` (CWE-798). Remove or change them, and set `JWT_SECRET`, `PATIENT_REF_HMAC_KEY` and `METRICS_TOKEN`.
+- The identity service stores PBKDF2 with 60,000 rounds (OWASP now recommends 600,000) and compares hashes without a constant-time function. It is part of the original backend, which this work did not change.
+- Lockout and rate-limit counters live in process memory: they reset on restart and are not shared between replicas. Use a shared store or API Management in production.
+- Locking by username lets an attacker lock a known account for 5 minutes (a deliberate trade-off against brute force).
+- TLS is not terminated here. Put the app behind HTTPS; HSTS is added automatically when `X-Forwarded-Proto: https` is present.
+- JWTs are not revocable before they expire (15 minutes) and there is no refresh token.
+- Prompt-injection detection is pattern based and is one layer, not a guarantee. The real protection is that agents can only call role-scoped tools and nothing is booked or prescribed without a human.

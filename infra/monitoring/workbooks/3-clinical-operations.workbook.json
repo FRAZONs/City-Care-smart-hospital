@@ -1,0 +1,88 @@
+{
+ "version": "Notebook/1.0",
+ "items": [
+  {
+   "type": 9,
+   "name": "params",
+   "content": {
+    "version": "KqlParameterItem/1.0",
+    "parameters": [
+     {
+      "id": "tr",
+      "version": "KqlParameterItem/1.0",
+      "name": "TimeRange",
+      "type": 4,
+      "value": {
+       "durationMs": 86400000
+      }
+     }
+    ]
+   }
+  },
+  {
+   "type": 3,
+   "name": "q0",
+   "content": {
+    "version": "KqlItem/1.0",
+    "title": "Appointments by channel",
+    "query": "AppMetrics | where Name=='sh.appointments.booked' | summarize n=sum(Sum) by tostring(Properties.channel), bin(TimeGenerated,1h)",
+    "size": 0,
+    "timeContext": {
+     "durationMs": 86400000
+    },
+    "timeContextFromParameter": "TimeRange",
+    "queryType": 0,
+    "resourceType": "microsoft.operationalinsights/workspaces"
+   }
+  },
+  {
+   "type": 3,
+   "name": "q1",
+   "content": {
+    "version": "KqlItem/1.0",
+    "title": "OPD wait and lab turnaround",
+    "query": "AppMetrics | where Name in ('sh.opd.wait_ms','sh.lab.turnaround_ms') | summarize avg(Sum/Count) by Name, bin(TimeGenerated,1h)",
+    "size": 0,
+    "timeContext": {
+     "durationMs": 86400000
+    },
+    "timeContextFromParameter": "TimeRange",
+    "queryType": 0,
+    "resourceType": "microsoft.operationalinsights/workspaces"
+   }
+  },
+  {
+   "type": 3,
+   "name": "q2",
+   "content": {
+    "version": "KqlItem/1.0",
+    "title": "Critical alerts by status",
+    "query": "AppMetrics | where Name=='sh.lab.critical_alerts' | summarize n=sum(Sum) by tostring(Properties.status)",
+    "size": 0,
+    "timeContext": {
+     "durationMs": 86400000
+    },
+    "timeContextFromParameter": "TimeRange",
+    "queryType": 0,
+    "resourceType": "microsoft.operationalinsights/workspaces"
+   }
+  },
+  {
+   "type": 3,
+   "name": "q3",
+   "content": {
+    "version": "KqlItem/1.0",
+    "title": "Bed occupancy",
+    "query": "AppMetrics | where Name=='sh.beds.occupancy_ratio' | summarize max(Max) by tostring(Properties.ward), bin(TimeGenerated,1h)",
+    "size": 0,
+    "timeContext": {
+     "durationMs": 86400000
+    },
+    "timeContextFromParameter": "TimeRange",
+    "queryType": 0,
+    "resourceType": "microsoft.operationalinsights/workspaces"
+   }
+  }
+ ],
+ "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}

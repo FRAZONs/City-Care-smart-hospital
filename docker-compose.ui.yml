@@ -1,0 +1,21 @@
+# CityCare web tier in Docker. Needs Ollama running on the host for the language model (the app falls back to rules without it).
+name: citycare-ui
+services:
+  ui:
+    build: {context: ., dockerfile: frontend/Dockerfile}
+    image: citycare-ui:local
+    ports: ["127.0.0.1:8095:8000"]
+    environment:
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-any-shared-environment}
+      PATIENT_REF_HMAC_KEY: ${PATIENT_REF_HMAC_KEY:-change-me-too}
+      METRICS_TOKEN: ${METRICS_TOKEN:-citycare-metrics}
+      OLLAMA_URL: http://host.docker.internal:11434
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["ui-data:/data"]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  ui-data:

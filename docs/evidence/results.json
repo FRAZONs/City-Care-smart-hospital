@@ -1,0 +1,287 @@
+{
+ "scenarios": {
+  "Scenario 1: Patient books through the Concierge Agent": [
+   [
+    "Patient asks; token validated at gateway; input guardrails pass; routed to Concierge",
+    "Gateway, Orchestrator",
+    "agent=concierge status=ok correlation=c-ddadb2a6",
+    true
+   ],
+   [
+    "Agent searched slots via MCP tools and proposed two",
+    "Appointment + Doctor services",
+    "['Dr. Asha Rao 2026-12-18T09:00', 'Dr. Asha Rao 2026-12-18T09:30']",
+    true
+   ],
+   [
+    "Nothing is booked until the patient confirms",
+    "Concierge Agent",
+    "Please confirm: book Dr. Asha Rao on 2026-12-18 at 09:00? (yes/no)",
+    true
+   ],
+   [
+    "Booking created, slot locked against double booking",
+    "Appointment Service",
+    "A-57c6a107 2026-12-18T09:00 status=booked",
+    true
+   ],
+   [
+    "AppointmentBooked event via outbox; confirmation and reminders scheduled",
+    "Notification Service",
+    "confirmation delivered; 24h and 2h reminders scheduled",
+    true
+   ],
+   [
+    "Dashboard counter increments with channel=agent",
+    "Observability",
+    "sh.appointments.booked channel=agent -> 1",
+    true
+   ],
+   [
+    "FAQ answered with citations (RAG)",
+    "Concierge Agent",
+    "Outpatient visiting hours are 9 am to 8 pm. Emergency department is open 24 hours. Departments: general medicine, dermatology, cardiology, pediatrics. Appointments can be booked, rescheduled or cancelled up to 2 hours before the v",
+    true
+   ]
+  ],
+  "Scenario 2: Walk-in visit with consultation, lab test and prescription": [
+   [
+    "Receptionist registers the patient and checks in",
+    "Patient, Appointment",
+    "PatientRegistered, PatientCheckedIn published",
+    true
+   ],
+   [
+    "Triage Assistant suggests urgency and department, labelled AI-generated",
+    "Triage Agent",
+    "urgency=routine dept=dermatology | AI-generated - requires human review",
+    true
+   ],
+   [
+    "Doctor orders a blood test; LabOrdered consumed by Lab",
+    "EMR, Lab",
+    "order LO-49d49178",
+    true
+   ],
+   [
+    "Lab enters results; abnormal value flagged against reference range",
+    "Lab Service",
+    "{'test': 'hemoglobin', 'value': 10.4, 'unit': 'g/dL', 'range': [12.0, 17.0], 'flag': 'low'}",
+    true
+   ],
+   [
+    "Pharmacy Safety Agent flags the allergy conflict with a knowledge-base source",
+    "Pharmacy Safety Agent",
+    "Patient has a recorded penicillin allergy; DR-AMOX is in that class. Source: Drug Interaction Reference (synthetic)#drug-2",
+    true
+   ],
+   [
+    "Pharmacist overrides with a reason (audited); medicines dispensed; stock updated",
+    "Pharmacy",
+    "{'prescription_id': 'RX-80d49b7f', 'status': 'dispensed'}",
+    true
+   ],
+   [
+    "Charges collected from events; invoice generated and reconciles; PDF stored",
+    "Billing",
+    "INV-2af2da38 total=860.0 lines=4 blob=https://arhaanstorage101.blob.core.windows.net/smarthospital/invoices/INV-2af2da38.pdf",
+    true
+   ]
+  ],
+  "Scenario 3: Critical lab value escalation": [
+   [
+    "Lab technician enters a critically high value",
+    "Lab Service",
+    "CriticalLabValueDetected published",
+    true
+   ],
+   [
+    "Ordering doctor notified at once; delivery recorded",
+    "Notification Service",
+    "critical_lab_alert delivered; sh.lab.critical_alerts status=sent",
+    true
+   ],
+   [
+    "Doctor acknowledges within the target time (60 s SLO)",
+    "Doctor portal",
+    "{'order_id': 'LO-cf730077', 'critical_status': 'acknowledged', 'seconds': 1.0}",
+    true
+   ],
+   [
+    "Agent drafts a patient-friendly explanation; workflow pauses for the doctor",
+    "Lab Results Agent + approval queue",
+    "Your potassium result is 7.2 mmol/L, which is outside the usual range of 3.5-5.1 mmol/L. Your doctor will explain what this means for you.",
+    true
+   ],
+   [
+    "Patient cannot see the result before release",
+    "Lab Service",
+    "403",
+    true
+   ],
+   [
+    "Doctor reviews and approves; result released to the patient",
+    "Approval queue",
+    "{'approval_id': 'AP-997b9a6f', 'status': 'approved', 'executed': 'approved action completed through the service API'}",
+    true
+   ],
+   [
+    "If not acknowledged in time: status late, Sev 1 alert fires, clinical lead paged",
+    "Azure Monitor (local evaluator)",
+    "[{'alert': 'Critical lab alert late', 'severity': 'Sev 1', 'detail': 'critical value not acknowledged within the target time', 'action_group': 'ag-smarthospital'}]",
+    true
+   ]
+  ],
+  "Scenario 4: Admission, discharge and billing": [
+   [
+    "Patient admitted and assigned a bed; occupancy gauge updated",
+    "Bed and Ward",
+    "ADM-325754ae bed B-G1 occupancy={'beds': 6, 'occupied': 1, 'ratio': 0.167}",
+    true
+   ],
+   [
+    "Doctor requests a discharge summary; drafted only from recorded data with sources",
+    "Clinical Documentation Agent",
+    "Complaints: observation [encounter/E-8949d609#notes] | Plan: rest and fluids [encounter/E-8949d609#notes] | Prescription RX-2c9d9091 issued [prescription/RX-2c9d9091] | Discharge instructions: to be added by the doctor (not genera",
+    true
+   ],
+   [
+    "Doctor edits and approves; approval recorded",
+    "Approval queue",
+    "403",
+    true
+   ],
+   [
+    "Discharge recorded; bed released",
+    "Bed and Ward",
+    "{'admission_id': 'ADM-325754ae', 'status': 'discharged', 'days': 1}",
+    true
+   ],
+   [
+    "Invoice generated from events (bed days + medicines)",
+    "Billing",
+    "INV-a9d63c16 total=2000.0 Bed stay 1 day(s)",
+    true
+   ],
+   [
+    "Billing and Insurance Agent pre-checks the claim and lists missing items",
+    "Billing Agent",
+    "['Missing document: insurance_card', 'Missing document: discharge_summary']",
+    true
+   ],
+   [
+    "Plain-language bill explanation matches the invoice exactly (numbers grounded)",
+    "Billing Agent",
+    "Your bill totals 2000.0. It includes: Bed stay 1 day(s) (2000.0).",
+    true
+   ],
+   [
+    "Patient receives the bill explanation and discharge instructions; delivery status stored",
+    "Notification Service",
+    "bill_explanation, discharge_instructions",
+    true
+   ]
+  ],
+  "Scenario 5: Surge and incident handling": [
+   [
+    "Simulated morning surge: concurrent booking load",
+    "Load test",
+    "8 booked, 0 conflicts, 0 errors",
+    true
+   ],
+   [
+    "Operations Agent produces the brief; every figure links to a source; surge warning",
+    "Operations Agent",
+    "['Surge warning: icu occupancy 100 percent. Consider discharges or transfers.']",
+    true
+   ],
+   [
+    "Drill 1: Stop the Lab Service container",
+    "Platform",
+    "alert: ['Event backlog']; recovery: started; backlog drained, 6 orders present, none lost",
+    true
+   ],
+   [
+    "Drill 2: Make the Appointment database slow (0.9 s added per write)",
+    "Platform",
+    "alert: ['Booking latency']; recovery: cause removed; latency back under SLO",
+    true
+   ],
+   [
+    "Drill 3: Set a wrong Azure OpenAI deployment name for the agents",
+    "Platform",
+    "alert: ['LLM throttling / failures']; recovery: deployment name corrected; fallback no longer used",
+    true
+   ],
+   [
+    "Drill 4: Send 20 requests with an expired or forged token",
+    "Platform",
+    "alert: ['Suspicious access']; recovery: source blocked at gateway; no patient data returned (all 401)",
+    true
+   ],
+   [
+    "Drill 5: Publish a malformed event to a topic",
+    "Platform",
+    "alert: ['Dead-letter messages']; recovery: validation rejects it; 2 item(s) in the DLQ; valid events unaffected",
+    true
+   ]
+  ]
+ },
+ "drill": [
+  {
+   "n": 1,
+   "fault": "Stop the Lab Service container",
+   "signal": "lab order events accumulate; backlog alert",
+   "fired": [
+    "Event backlog (Sev 2)"
+   ],
+   "detect_s": 0.0,
+   "recovery": "started; backlog drained, 6 orders present, none lost",
+   "ok": true
+  },
+  {
+   "n": 2,
+   "fault": "Make the Appointment database slow (0.9 s added per write)",
+   "signal": "booking p95 above 800 ms; slow db spans",
+   "fired": [
+    "Booking latency (Sev 3)"
+   ],
+   "detect_s": 0.0,
+   "recovery": "cause removed; latency back under SLO",
+   "ok": true
+  },
+  {
+   "n": 3,
+   "fault": "Set a wrong Azure OpenAI deployment name for the agents",
+   "signal": "sh.llm.errors rise; agents fall back to a friendly template answer",
+   "fired": [
+    "LLM throttling / failures (Sev 3)"
+   ],
+   "detect_s": 0.0,
+   "recovery": "deployment name corrected; fallback no longer used",
+   "ok": true
+  },
+  {
+   "n": 4,
+   "fault": "Send 20 requests with an expired or forged token",
+   "signal": "failed-token metric and access.denied logs",
+   "fired": [
+    "Suspicious access (Sev 2)"
+   ],
+   "detect_s": 0.0,
+   "recovery": "source blocked at gateway; no patient data returned (all 401)",
+   "ok": true
+  },
+  {
+   "n": 5,
+   "fault": "Publish a malformed event to a topic",
+   "signal": "message dead-lettered; alert",
+   "fired": [
+    "Dead-letter messages (Sev 2)"
+   ],
+   "detect_s": 0.0,
+   "recovery": "validation rejects it; 2 item(s) in the DLQ; valid events unaffected",
+   "ok": true
+  }
+ ]
+}

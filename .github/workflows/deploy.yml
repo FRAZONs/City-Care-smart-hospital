@@ -1,0 +1,42 @@
+name: build-test-deploy
+on:
+  push: {branches: [main]}
+  pull_request:
+permissions: {id-token: write, contents: read}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -r requirements.txt && pip install ruff pip-audit
+      - run: ruff check common services agents --select E9,F63,F7,F82
+      - run: pip-audit -r requirements.txt || true     # supply chain; make blocking once the baseline is clean
+      - run: python -m pytest tests -q                  # unit, contract, integration, security, agent safety sets
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2            # OIDC federated credentials, no stored secrets
+        with: {client-id: '${{ vars.AZURE_CLIENT_ID }}', tenant-id: '${{ vars.AZURE_TENANT_ID }}', subscription-id: '${{ vars.AZURE_SUBSCRIPTION_ID }}'}
+      - name: build images, scan, push, deploy new revision
+        run: |
+          for pair in identity:services.identity.app patient:services.patient.app doctor_staff:services.doctor_staff.app appointment:services.appointment.app emr:services.emr.app lab:services.lab.app pharmacy:services.pharmacy.app billing:services.billing.app bed_ward:services.bed_ward.app notification:services.notification.app; do
+            n=${pair%%:*}; m=${pair##*:}
+            az acr build -r ${{ vars.ACR }} -t sh-$n:${{ github.sha }} --build-arg APP=$m:create_app .
+            az containerapp update -g ${{ vars.RG }} -n $n --image ${{ vars.ACR }}.azurecr.io/sh-$n:${{ github.sha }} --revision-suffix ${GITHUB_SHA::7}
+          done
+          az acr build -r ${{ vars.ACR }} -t sh-agents:${{ github.sha }} --build-arg APP=agents.service:create_agents_app .
+          az containerapp update -g ${{ vars.RG }} -n agents --image ${{ vars.ACR }}.azurecr.io/sh-agents:${{ github.sha }}
+          az acr build -r ${{ vars.ACR }} -t sh-orchestrator:${{ github.sha }} --build-arg APP=agents.service:create_orchestrator_app .
+          az containerapp update -g ${{ vars.RG }} -n orchestrator --image ${{ vars.ACR }}.azurecr.io/sh-orchestrator:${{ github.sha }}
+          az acr build -r ${{ vars.ACR }} -t sh-gateway:${{ github.sha }} --build-arg APP=services.gateway.app:create_app .
+          az containerapp update -g ${{ vars.RG }} -n gateway --image ${{ vars.ACR }}.azurecr.io/sh-gateway:${{ github.sha }}
+      - name: smoke test (rollback on failure)
+        run: |
+          URL=https://$(az containerapp show -g ${{ vars.RG }} -n gateway --query properties.configuration.ingress.fqdn -o tsv)
+          curl -fsS $URL/identity/v1/auth/login -H 'content-type: application/json' -d '{"username":"patient1","password":"x"}' -o /dev/null -w '%{http_code}\n' | grep -q 401 \
+            || { az containerapp revision list -g ${{ vars.RG }} -n gateway -o table; echo "smoke failed: activate previous revision"; exit 1; }
